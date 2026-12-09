@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מחשבון ניסוי Plate Reader — טרביום וחלבון</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #eff6ff;
+      --secondary-foreground: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #7c3aed;
+      --chart-3: #0ea5e9;
+    }
+
+    html.dark {
+      --background: #0b1120;
+      --card: #111827;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --border: #1e293b;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #93c5fd;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #3b82f6;
+      --chart-2: #a78bfa;
+      --chart-3: #38bdf8;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+  <script>
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6 min-w-0 min-h-screen transition-colors">
+  <div class="max-w-5xl mx-auto space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">מחשבון ניסוי Plate Reader — טרביום (Tb³⁺) וחלבון</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          חישוב נפחי פיפטציה לטרביום, חלבון ומים ביולוגיים להשלמה לנפח סופי, עם שמירה על שתי ספרות משמעותיות.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] rounded-lg p-1 text-xs">
+          <button id="btnSigFigs" type="button" class="px-2.5 py-1.5 rounded-md font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]">
+            2 ספרות משמעותיות
+          </button>
+          <button id="btnDecimals" type="button" class="px-2.5 py-1.5 rounded-md font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            2 ספרות אחרי הנקודה
+          </button>
+        </div>
+        <button id="btnThemeToggle" type="button" title="החלף מצב תצוגה"
+          class="px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">
+          ☀️ / 🌙
+        </button>
+      </div>
+    </header>
+
+    <!-- Stock Parameters Card -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold">1. נתוני תמיסות אם (Stocks) ונפח סופי</h2>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium tabular-nums">
+            ריכוז מולרי של סטוק החלבון: <strong id="proteinMolarityDisplay">17.16 µM</strong>
+          </span>
+          <button id="btnResetDefaults" type="button" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">
+            איפוס לברירת מחדל
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Tb Stock -->
+        <div class="space-y-1">
+          <label for="tbStock" class="block text-xs font-medium text-[var(--muted-foreground)]">ריכוז סטוק טרביום (mM)</label>
+          <input id="tbStock" type="number" step="any" min="0.0001" value="20"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+        </div>
+
+        <!-- Tb Working Dilution -->
+        <div class="space-y-1">
+          <label for="tbDilution" class="block text-xs font-medium text-[var(--muted-foreground)]">מיהול עבודה לטרביום</label>
+          <select id="tbDilution"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+            <option value="1">ללא מיהול — 1× (20 mM)</option>
+            <option value="10">מיהול 1:10 (2 mM)</option>
+            <option value="50">מיהול 1:50 (0.4 mM)</option>
+            <option value="100">מיהול 1:100 (0.2 mM)</option>
+            <option value="200">מיהול 1:200 (0.1 mM)</option>
+            <option value="custom">מיהול מותאם אישית...</option>
+          </select>
+          <div id="customDilutionWrap" class="hidden pt-1">
+            <input id="tbCustomDilution" type="number" step="any" min="1" value="100" placeholder="פקטור מיהול (למשל 100)"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+        </div>
+
+        <!-- Final Volume -->
+        <div class="space-y-1">
+          <label for="finalVol" class="block text-xs font-medium text-[var(--muted-foreground)]">נפח סופי לבארה (µL)</label>
+          <input id="finalVol" type="number" step="any" min="1" value="200"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+        </div>
+
+        <!-- Protein Stock mg/mL -->
+        <div class="space-y-1">
+          <label for="proteinMgMl" class="block text-xs font-medium text-[var(--muted-foreground)]">ריכוז סטוק חלבון (mg/mL)</label>
+          <input id="proteinMgMl" type="number" step="any" min="0.0001" value="1.205"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+        </div>
+
+        <!-- Protein Molar Mass kDa -->
+        <div class="space-y-1">
+          <label for="proteinKda" class="block text-xs font-medium text-[var(--muted-foreground)]">מסה מולרית חלבון (kDa)</label>
+          <input id="proteinKda" type="number" step="any" min="0.001" value="70.21"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+        </div>
+
+        <!-- Protein Working Dilution -->
+        <div class="space-y-1">
+          <label for="proteinDilution" class="block text-xs font-medium text-[var(--muted-foreground)]">מיהול עבודה לחלבון</label>
+          <select id="proteinDilution"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+            <option value="1">ללא מיהול — 1× (17.16 µM)</option>
+            <option value="2">מיהול 1:2 (8.58 µM)</option>
+            <option value="5">מיהול 1:5 (3.43 µM)</option>
+            <option value="10">מיהול 1:10 (1.72 µM)</option>
+            <option value="20">מיהול 1:20 (0.86 µM)</option>
+            <option value="custom">מיהול מותאם אישית...</option>
+          </select>
+          <div id="customProteinDilutionWrap" class="hidden pt-1">
+            <input id="proteinCustomDilution" type="number" step="any" min="1" value="2" placeholder="פקטור מיהול (למשל 5)"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Working Stock Prep Info -->
+      <div id="dilutionPrepBanner" class="hidden rounded-lg border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-semibold">תמיסת עבודה של טרביום:</span>
+          <span id="dilutionPrepText" class="text-[var(--muted-foreground)]"></span>
+        </div>
+        <span id="workingTbBadge" class="font-mono font-semibold tabular-nums text-[var(--primary)]"></span>
+      </div>
+      <div id="proteinDilutionPrepBanner" class="hidden rounded-lg border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-semibold">תמיסת עבודה של חלבון:</span>
+          <span id="proteinDilutionPrepText" class="text-[var(--muted-foreground)]"></span>
+        </div>
+        <span id="workingProteinBadge" class="font-mono font-semibold tabular-nums text-[var(--primary)]"></span>
+      </div>
+    </section>
+
+    <!-- Single Well Calculator -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-semibold">2. חישוב לבארה בודדת (ניסוי יחיד)</h2>
+        <div class="flex items-center gap-1 bg-[var(--background)] border border-[var(--border)] rounded-lg p-1 text-xs">
+          <button id="modeConc" type="button" class="px-2.5 py-1 rounded-md font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]">
+            לפי ריכוז חלבון סופי (µM)
+          </button>
+          <button id="modeVol" type="button" class="px-2.5 py-1 rounded-md font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            לפי נפח חלבון (µL)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Protein Amount Control -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label id="proteinInputLabel" for="proteinInput" class="text-xs font-medium text-[var(--muted-foreground)]">
+              ריכוז חלבון סופי בבארה (µM)
+            </label>
+            <span id="proteinMaxHint" class="text-xs text-[var(--muted-foreground)] tabular-nums">מקסימום: 17.16 µM</span>
+          </div>
+          <input id="proteinInput" type="number" step="any" min="0" value="5"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          <div id="proteinPresets" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+
+        <!-- Equivalents Control -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="eqInput" class="text-xs font-medium text-[var(--muted-foreground)]">
+              אקוויוולנטים של טרביום לעומת החלבון (eq)
+            </label>
+            <span id="tbFinalConcHint" class="text-xs text-[var(--muted-foreground)] tabular-nums">ריכוז Tb³⁺ סופי: 5.0 µM</span>
+          </div>
+          <input id="eqInput" type="number" step="any" min="0" value="1"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" data-eq="0" class="eq-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">0 eq</button>
+            <button type="button" data-eq="0.5" class="eq-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">0.5 eq</button>
+            <button type="button" data-eq="1" class="eq-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">1 eq</button>
+            <button type="button" data-eq="2" class="eq-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">2 eq</button>
+            <button type="button" data-eq="5" class="eq-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">5 eq</button>
+            <button type="button" data-eq="10" class="eq-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">10 eq</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div id="errorAlert" class="hidden rounded-lg border border-[var(--error)] bg-[var(--background)] px-3.5 py-2.5 text-xs text-[var(--error)] font-medium"></div>
+      <div id="pipetteAlert" class="hidden rounded-lg border border-[var(--warning)] bg-[var(--background)] px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+        <span id="pipetteAlertText" class="text-[var(--warning)] font-medium"></span>
+        <button id="btnApplySmartDilution" type="button" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition-opacity">
+          החל מיהול מומלץ לטרביום
+        </button>
+      </div>
+      <div id="proteinPipetteAlert" class="hidden rounded-lg border border-[var(--warning)] bg-[var(--background)] px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+        <span id="proteinPipetteAlertText" class="text-[var(--warning)] font-medium"></span>
+        <button id="btnApplySmartProteinDilution" type="button" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition-opacity">
+          החל מיהול מומלץ לחלבון
+        </button>
+      </div>
+
+      <!-- Result KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Terbium Result -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span class="font-medium">טרביום (Tb³⁺)</span>
+            <span class="w-2.5 h-2.5 rounded-full" style="background: var(--chart-1);"></span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="resTb" class="text-2xl sm:text-3xl font-bold tabular-nums">—</span>
+            <span class="text-sm text-[var(--muted-foreground)]">µL</span>
+          </div>
+          <div id="resTbSub" class="mt-1.5 text-xs text-[var(--muted-foreground)] tabular-nums"></div>
+        </div>
+
+        <!-- Protein Result -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span class="font-medium">חלבון (Protein)</span>
+            <span class="w-2.5 h-2.5 rounded-full" style="background: var(--chart-2);"></span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="resProtein" class="text-2xl sm:text-3xl font-bold tabular-nums">—</span>
+            <span class="text-sm text-[var(--muted-foreground)]">µL</span>
+          </div>
+          <div id="resProteinSub" class="mt-1.5 text-xs text-[var(--muted-foreground)] tabular-nums"></div>
+        </div>
+
+        <!-- Water Result -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span class="font-medium">מים ביולוגיים להשלמה</span>
+            <span class="w-2.5 h-2.5 rounded-full" style="background: var(--chart-3);"></span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="resWater" class="text-2xl sm:text-3xl font-bold tabular-nums">—</span>
+            <span class="text-sm text-[var(--muted-foreground)]">µL</span>
+          </div>
+          <div id="resWaterSub" class="mt-1.5 text-xs text-[var(--muted-foreground)] tabular-nums"></div>
+        </div>
+      </div>
+
+      <!-- Visual Volume Proportion Bar -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span>התפלגות הנפח בבארה</span>
+          <span id="sumCheckText" class="tabular-nums"></span>
+        </div>
+        <div class="w-full h-3 rounded-full overflow-hidden flex bg-[var(--border)]">
+          <div id="barTb" class="h-full transition-all duration-200" style="background: var(--chart-1); width: 0%"></div>
+          <div id="barProtein" class="h-full transition-all duration-200" style="background: var(--chart-2); width: 0%"></div>
+          <div id="barWater" class="h-full transition-all duration-200" style="background: var(--chart-3); width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Multi-Well Plate / Titration Series Table -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-semibold">3. טבלת ניסוי ל-Plate Reader (סדרת אקוויוולנטים)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">הזן רשימת אקוויוולנטים מופרדת בפסיקים לקבלת מתכון מלא לכל הפלטה וחישוב סה״כ חומרים.</p>
+        </div>
+        <button id="btnCopyCsv" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] transition-colors">
+          העתק טבלה (CSV לאקסל)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2 space-y-1">
+          <label for="seriesInput" class="block text-xs font-medium text-[var(--muted-foreground)]">רשימת אקוויוולנטים (מופרדים בפסיקים)</label>
+          <input id="seriesInput" type="text" value="0, 0.5, 1, 2, 5, 10"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" dir="ltr" />
+        </div>
+        <div class="space-y-1">
+          <label for="replicatesInput" class="block text-xs font-medium text-[var(--muted-foreground)]">מספר חזרות לכל תנאי (בארות)</label>
+          <input id="replicatesInput" type="number" step="1" min="1" max="96" value="3"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-lg border border-[var(--border)]">
+        <table class="w-full text-sm text-right border-collapse">
+          <thead class="bg-[var(--background)] text-xs text-[var(--muted-foreground)] border-b border-[var(--border)]">
+            <tr>
+              <th class="py-2.5 px-3 font-medium">אקוויוולנט (eq)</th>
+              <th class="py-2.5 px-3 font-medium">ריכוז Tb³⁺ סופי (µM)</th>
+              <th class="py-2.5 px-3 font-medium">טרביום (µL)</th>
+              <th class="py-2.5 px-3 font-medium">חלבון (µL)</th>
+              <th class="py-2.5 px-3 font-medium">מים ביולוגיים (µL)</th>
+              <th class="py-2.5 px-3 font-medium">סטטוס</th>
+            </tr>
+          </thead>
+          <tbody id="seriesTableBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+          <tfoot id="seriesTableFoot" class="bg-[var(--background)] border-t border-[var(--border)] font-semibold text-xs tabular-nums"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Terbium Salt Preparation Calculator -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-semibold">4. הכנת תמיסת אם של טרביום כלוריד הקסאהידראט (TbCl₃·6H₂O)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">חישוב מסת המלח לשקילה במיליגרמים (mg) להכנת תמיסת טרביום בריכוז ובנפח הרצויים.</p>
+        </div>
+        <button id="btnSyncTbStock" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] transition-colors">
+          עדכן ריכוז זה כסטוק הטרביום למעלה
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Desired Concentration -->
+        <div class="space-y-1">
+          <label for="saltTargetConc" class="block text-xs font-medium text-[var(--muted-foreground)]">ריכוז רצוי</label>
+          <div class="flex gap-1.5">
+            <input id="saltTargetConc" type="number" step="any" min="0" value="20"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+            <select id="saltConcUnit"
+              class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+              <option value="mM" selected>mM</option>
+              <option value="uM">µM</option>
+              <option value="M">M</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Desired Volume -->
+        <div class="space-y-1">
+          <label for="saltTargetVol" class="block text-xs font-medium text-[var(--muted-foreground)]">נפח התמיסה להכנה (mL)</label>
+          <input id="saltTargetVol" type="number" step="any" min="0" value="10"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          <div class="flex flex-wrap gap-1 pt-0.5">
+            <button type="button" data-svol="1" class="svol-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">1 mL</button>
+            <button type="button" data-svol="5" class="svol-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">5 mL</button>
+            <button type="button" data-svol="10" class="svol-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">10 mL</button>
+            <button type="button" data-svol="25" class="svol-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">25 mL</button>
+            <button type="button" data-svol="50" class="svol-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">50 mL</button>
+          </div>
+        </div>
+
+        <!-- Molar Mass -->
+        <div class="space-y-1">
+          <label for="saltMw" class="block text-xs font-medium text-[var(--muted-foreground)]">מסה מולרית TbCl₃·6H₂O (g/mol)</label>
+          <input id="saltMw" type="number" step="any" min="0.01" value="373.38"
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          <p class="text-xs text-[var(--muted-foreground)]">ערך תקני: 373.38 g/mol</p>
+        </div>
+
+        <!-- Result Card -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 flex flex-col justify-between">
+          <div class="text-xs font-medium text-[var(--muted-foreground)]">מסת מלח לשקילה</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="resSaltMg" class="text-2xl sm:text-3xl font-bold tabular-nums text-[var(--primary)]">—</span>
+            <span class="text-sm text-[var(--muted-foreground)]">mg</span>
+          </div>
+          <div id="resSaltSub" class="mt-1 text-xs text-[var(--muted-foreground)] tabular-nums"></div>
+        </div>
+      </div>
+
+      <div id="saltPrepNote" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-xs text-[var(--muted-foreground)]"></div>
+    </section>
+
+  </div>
+
+  <script>
+    // State
+    let formatMode = 'sigfigs'; // 'sigfigs' | 'decimals'
+    let proteinInputMode = 'conc'; // 'conc' (µM) | 'vol' (µL)
+    let suggestedDilution = 100;
+    let suggestedProteinDilution = 10;
+
+    // Elements
+    const el = {
+      tbStock: document.getElementById('tbStock'),
+      tbDilution: document.getElementById('tbDilution'),
+      tbCustomDilution: document.getElementById('tbCustomDilution'),
+      customDilutionWrap: document.getElementById('customDilutionWrap'),
+      proteinMgMl: document.getElementById('proteinMgMl'),
+      proteinKda: document.getElementById('proteinKda'),
+      proteinDilution: document.getElementById('proteinDilution'),
+      proteinCustomDilution: document.getElementById('proteinCustomDilution'),
+      customProteinDilutionWrap: document.getElementById('customProteinDilutionWrap'),
+      finalVol: document.getElementById('finalVol'),
+      proteinMolarityDisplay: document.getElementById('proteinMolarityDisplay'),
+      dilutionPrepBanner: document.getElementById('dilutionPrepBanner'),
+      dilutionPrepText: document.getElementById('dilutionPrepText'),
+      workingTbBadge: document.getElementById('workingTbBadge'),
+      proteinDilutionPrepBanner: document.getElementById('proteinDilutionPrepBanner'),
+      proteinDilutionPrepText: document.getElementById('proteinDilutionPrepText'),
+      workingProteinBadge: document.getElementById('workingProteinBadge'),
+      btnSigFigs: document.getElementById('btnSigFigs'),
+      btnDecimals: document.getElementById('btnDecimals'),
+      btnThemeToggle: document.getElementById('btnThemeToggle'),
+      btnResetDefaults: document.getElementById('btnResetDefaults'),
+      modeConc: document.getElementById('modeConc'),
+      modeVol: document.getElementById('modeVol'),
+      proteinInputLabel: document.getElementById('proteinInputLabel'),
+      proteinMaxHint: document.getElementById('proteinMaxHint'),
+      proteinInput: document.getElementById('proteinInput'),
+      proteinPresets: document.getElementById('proteinPresets'),
+      eqInput: document.getElementById('eqInput'),
+      tbFinalConcHint: document.getElementById('tbFinalConcHint'),
+      errorAlert: document.getElementById('errorAlert'),
+      pipetteAlert: document.getElementById('pipetteAlert'),
+      pipetteAlertText: document.getElementById('pipetteAlertText'),
+      btnApplySmartDilution: document.getElementById('btnApplySmartDilution'),
+      proteinPipetteAlert: document.getElementById('proteinPipetteAlert'),
+      proteinPipetteAlertText: document.getElementById('proteinPipetteAlertText'),
+      btnApplySmartProteinDilution: document.getElementById('btnApplySmartProteinDilution'),
+      resTb: document.getElementById('resTb'),
+      resTbSub: document.getElementById('resTbSub'),
+      resProtein: document.getElementById('resProtein'),
+      resProteinSub: document.getElementById('resProteinSub'),
+      resWater: document.getElementById('resWater'),
+      resWaterSub: document.getElementById('resWaterSub'),
+      sumCheckText: document.getElementById('sumCheckText'),
+      barTb: document.getElementById('barTb'),
+      barProtein: document.getElementById('barProtein'),
+      barWater: document.getElementById('barWater'),
+      seriesInput: document.getElementById('seriesInput'),
+      replicatesInput: document.getElementById('replicatesInput'),
+      seriesTableBody: document.getElementById('seriesTableBody'),
+      seriesTableFoot: document.getElementById('seriesTableFoot'),
+      btnCopyCsv: document.getElementById('btnCopyCsv'),
+      saltTargetConc: document.getElementById('saltTargetConc'),
+      saltConcUnit: document.getElementById('saltConcUnit'),
+      saltTargetVol: document.getElementById('saltTargetVol'),
+      saltMw: document.getElementById('saltMw'),
+      resSaltMg: document.getElementById('resSaltMg'),
+      resSaltSub: document.getElementById('resSaltSub'),
+      saltPrepNote: document.getElementById('saltPrepNote'),
+      btnSyncTbStock: document.getElementById('btnSyncTbStock'),
+    };
+
+    el.btnThemeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    function formatSigFigs(num, sig = 2) {
+      if (!isFinite(num)) return '—';
+      if (Math.abs(num) < 1e-12) return '0';
+      const rounded = Number(num.toPrecision(sig));
+      if (rounded === 0) return '0';
+      const abs = Math.abs(rounded);
+      const d = Math.floor(Math.log10(abs));
+      if (d >= sig - 1) {
+        return String(rounded);
+      }
+      const decimals = sig - 1 - d;
+      return rounded.toFixed(decimals);
+    }
+
+    function formatVal(num) {
+      if (!isFinite(num)) return '—';
+      if (formatMode === 'sigfigs') {
+        return formatSigFigs(num, 2);
+      }
+      return num.toFixed(2);
+    }
+
+    function getDilutionFactor() {
+      if (el.tbDilution.value === 'custom') {
+        const v = parseFloat(el.tbCustomDilution.value);
+        return isFinite(v) && v >= 1 ? v : 1;
+      }
+      return parseFloat(el.tbDilution.value) || 1;
+    }
+
+    function getProteinDilutionFactor() {
+      if (el.proteinDilution.value === 'custom') {
+        const v = parseFloat(el.proteinCustomDilution.value);
+        return isFinite(v) && v >= 1 ? v : 1;
+      }
+      return parseFloat(el.proteinDilution.value) || 1;
+    }
+
+    function getParams() {
+      const tbStockMm = parseFloat(el.tbStock.value) || 0;
+      const dilution = getDilutionFactor();
+      const tbWorkingMm = tbStockMm / dilution;
+      const tbWorkingUm = tbWorkingMm * 1000;
+
+      const proteinMgMl = parseFloat(el.proteinMgMl.value) || 0;
+      const proteinKda = parseFloat(el.proteinKda.value) || 1;
+      const proteinStockUm = (proteinMgMl / proteinKda) * 1000;
+      const proteinDilution = getProteinDilutionFactor();
+      const proteinWorkingUm = proteinStockUm / proteinDilution;
+      const proteinWorkingMgMl = proteinMgMl / proteinDilution;
+      const finalVolUl = parseFloat(el.finalVol.value) || 200;
+
+      return {
+        tbStockMm,
+        dilution,
+        tbWorkingMm,
+        tbWorkingUm,
+        proteinMgMl,
+        proteinKda,
+        proteinStockUm,
+        proteinDilution,
+        proteinWorkingUm,
+        proteinWorkingMgMl,
+        finalVolUl,
+      };
+    }
+
+    function calcWell(params, eq, proteinVal) {
+      let vProtein = 0;
+      let cProteinFinal = 0;
+
+      if (proteinInputMode === 'conc') {
+        cProteinFinal = Math.max(0, proteinVal);
+        vProtein = params.proteinWorkingUm > 0 ? (cProteinFinal * params.finalVolUl) / params.proteinWorkingUm : 0;
+      } else {
+        vProtein = Math.max(0, proteinVal);
+        cProteinFinal = params.finalVolUl > 0 ? (vProtein * params.proteinWorkingUm) / params.finalVolUl : 0;
+      }
+
+      const cTbFinal = Math.max(0, eq) * cProteinFinal;
+      const vTb = params.tbWorkingUm > 0 ? (cTbFinal * params.finalVolUl) / params.tbWorkingUm : 0;
+      const vWater = params.finalVolUl - vProtein - vTb;
+
+      return {
+        eq,
+        cProteinFinal,
+        cTbFinal,
+        vProtein,
+        vTb,
+        vWater,
+        valid: vWater >= -1e-9 && vProtein <= params.finalVolUl + 1e-9,
+        lowPipetteTb: vTb > 0 && vTb < 1,
+        lowPipetteProtein: vProtein > 0 && vProtein < 1,
+      };
+    }
+
+    function renderProteinPresets() {
+      const presets = proteinInputMode === 'conc'
+        ? [
+            { label: '2 µM', val: 2 },
+            { label: '5 µM', val: 5 },
+            { label: '10 µM', val: 10 },
+            { label: '15 µM', val: 15 },
+          ]
+        : [
+            { label: '20 µL', val: 20 },
+            { label: '50 µL', val: 50 },
+            { label: '100 µL', val: 100 },
+            { label: '150 µL', val: 150 },
+          ];
+      el.proteinPresets.innerHTML = presets.map(p =>
+        `<button type="button" data-pval="${p.val}" class="p-preset px-2 py-0.5 text-xs rounded border border-[var(--border)] hover:border-[var(--primary)] transition-colors">${p.label}</button>`
+      ).join('');
+
+      el.proteinPresets.querySelectorAll('.p-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          el.proteinInput.value = btn.dataset.pval;
+          updateAll();
+        });
+      });
+    }
+
+    function updateAll() {
+      const params = getParams();
+      el.proteinMolarityDisplay.textContent = `${params.proteinStockUm.toFixed(2)} µM`;
+
+      const opts = el.tbDilution.options;
+      opts[0].text = `ללא מיהול — 1× (${formatSigFigs(params.tbStockMm, 3)} mM)`;
+      opts[1].text = `מיהול 1:10 (${formatSigFigs(params.tbStockMm / 10, 3)} mM)`;
+      opts[2].text = `מיהול 1:50 (${formatSigFigs(params.tbStockMm / 50, 3)} mM)`;
+      opts[3].text = `מיהול 1:100 (${formatSigFigs(params.tbStockMm / 100, 3)} mM)`;
+      opts[4].text = `מיהול 1:200 (${formatSigFigs(params.tbStockMm / 200, 3)} mM)`;
+
+      const pOpts = el.proteinDilution.options;
+      pOpts[0].text = `ללא מיהול — 1× (${params.proteinStockUm.toFixed(2)} µM)`;
+      pOpts[1].text = `מיהול 1:2 (${(params.proteinStockUm / 2).toFixed(2)} µM)`;
+      pOpts[2].text = `מיהול 1:5 (${(params.proteinStockUm / 5).toFixed(2)} µM)`;
+      pOpts[3].text = `מיהול 1:10 (${(params.proteinStockUm / 10).toFixed(2)} µM)`;
+      pOpts[4].text = `מיהול 1:20 (${(params.proteinStockUm / 20).toFixed(2)} µM)`;
+
+      if (params.dilution > 1) {
+        el.dilutionPrepBanner.classList.remove('hidden');
+        const prepTotal = 1000;
+        const stockNeeded = prepTotal / params.dilution;
+        const waterNeeded = prepTotal - stockNeeded;
+        el.dilutionPrepText.textContent =
+          `להכנת 1 mL תמיסת עבודה (1:${params.dilution}): קח ${formatSigFigs(stockNeeded, 3)} µL סטוק טרביום + ${formatSigFigs(waterNeeded, 4)} µL מים ביולוגיים.`;
+        el.workingTbBadge.textContent = `${formatSigFigs(params.tbWorkingMm, 3)} mM (${formatSigFigs(params.tbWorkingUm, 3)} µM)`;
+      } else {
+        el.dilutionPrepBanner.classList.add('hidden');
+      }
+
+      if (params.proteinDilution > 1) {
+        el.proteinDilutionPrepBanner.classList.remove('hidden');
+        const prepTotal = 500;
+        const stockNeeded = prepTotal / params.proteinDilution;
+        const waterNeeded = prepTotal - stockNeeded;
+        el.proteinDilutionPrepText.textContent =
+          `להכנת 500 µL תמיסת עבודה (1:${params.proteinDilution}): קח ${formatSigFigs(stockNeeded, 3)} µL סטוק חלבון + ${formatSigFigs(waterNeeded, 4)} µL מים ביולוגיים.`;
+        el.workingProteinBadge.textContent = `${params.proteinWorkingUm.toFixed(2)} µM (${params.proteinWorkingMgMl.toFixed(3)} mg/mL)`;
+      } else {
+        el.proteinDilutionPrepBanner.classList.add('hidden');
+      }
+
+      if (proteinInputMode === 'conc') {
+        el.proteinInputLabel.textContent = 'ריכוז חלבון סופי בבארה (µM)';
+        el.proteinMaxHint.textContent = params.proteinDilution > 1
+          ? `מקסימום (לאחר מיהול 1:${params.proteinDilution}): ${params.proteinWorkingUm.toFixed(2)} µM`
+          : `מקסימום אפשרי: ${params.proteinWorkingUm.toFixed(2)} µM`;
+      } else {
+        el.proteinInputLabel.textContent = params.proteinDilution > 1
+          ? `נפח תמיסת חלבון מהולה (1:${params.proteinDilution}) לבארה (µL)`
+          : 'נפח סטוק חלבון לבארה (µL)';
+        el.proteinMaxHint.textContent = `מקסימום: ${params.finalVolUl} µL`;
+      }
+
+      const eqVal = parseFloat(el.eqInput.value);
+      const eq = isFinite(eqVal) && eqVal >= 0 ? eqVal : 0;
+      const pValRaw = parseFloat(el.proteinInput.value);
+      const pVal = isFinite(pValRaw) && pValRaw >= 0 ? pValRaw : 0;
+
+      const res = calcWell(params, eq, pVal);
+      el.tbFinalConcHint.textContent = `ריכוז Tb³⁺ סופי: ${formatVal(res.cTbFinal)} µM`;
+
+      if (!res.valid) {
+        el.errorAlert.classList.remove('hidden');
+        const over = -(res.vWater);
+        el.errorAlert.textContent =
+          `חריגה מנפח הבארה (${params.finalVolUl} µL): סכום נפח החלבון והטרביום גדול ב-${formatVal(over)} µL מהנפח הסופי. הקטן את ריכוז/נפח החלבון, הגדל את הנפח הסופי, או הקטן את מיהול הטרביום.`;
+      } else {
+        el.errorAlert.classList.add('hidden');
+      }
+
+      if (res.valid && res.lowPipetteTb) {
+        const rawFactor = (5 / res.vTb) * params.dilution;
+        const niceFactors = [10, 20, 50, 100, 200, 500, 1000];
+        suggestedDilution = niceFactors.find(f => f >= rawFactor) || Math.ceil(rawFactor / 100) * 100;
+        el.pipetteAlert.classList.remove('hidden');
+        el.pipetteAlertText.textContent =
+          `שימו לב: נפח הטרביום (${formatSigFigs(res.vTb, 2)} µL) קטן מ-1 µL וקשה לפיפטציה מדויקת. מומלץ להכין מיהול עבודה 1:${suggestedDilution} של הטרביום.`;
+      } else {
+        el.pipetteAlert.classList.add('hidden');
+      }
+
+      if (res.valid && res.lowPipetteProtein) {
+        const rawFactor = (5 / res.vProtein) * params.proteinDilution;
+        const niceFactors = [2, 5, 10, 20, 50, 100];
+        suggestedProteinDilution = niceFactors.find(f => f >= rawFactor) || Math.ceil(rawFactor / 10) * 10;
+        el.proteinPipetteAlert.classList.remove('hidden');
+        el.proteinPipetteAlertText.textContent =
+          `שימו לב: נפח החלבון (${formatSigFigs(res.vProtein, 2)} µL) קטן מ-1 µL וקשה לפיפטציה מדויקת. מומלץ להכין מיהול עבודה 1:${suggestedProteinDilution} של החלבון.`;
+      } else {
+        el.proteinPipetteAlert.classList.add('hidden');
+      }
+
+      if (res.valid) {
+        const clampedWater = Math.max(0, res.vWater);
+        el.resTb.textContent = formatVal(res.vTb);
+        el.resProtein.textContent = formatVal(res.vProtein);
+        el.resWater.textContent = formatVal(clampedWater);
+
+        el.resTbSub.textContent = `מדויק: ${res.vTb.toFixed(3)} µL · סופי ${formatVal(res.cTbFinal)} µM`;
+        el.resProteinSub.textContent = `מדויק: ${res.vProtein.toFixed(2)} µL · סופי ${formatVal(res.cProteinFinal)} µM`;
+        el.resWaterSub.textContent = `מדויק: ${clampedWater.toFixed(2)} µL · השלמה ל-${params.finalVolUl} µL`;
+
+        const pctTb = Math.min(100, (res.vTb / params.finalVolUl) * 100);
+        const pctProt = Math.min(100 - pctTb, (res.vProtein / params.finalVolUl) * 100);
+        const pctWater = Math.max(0, 100 - pctTb - pctProt);
+        el.barTb.style.width = `${pctTb}%`;
+        el.barProtein.style.width = `${pctProt}%`;
+        el.barWater.style.width = `${pctWater}%`;
+
+        el.sumCheckText.textContent = `סה״כ מדויק: ${(res.vTb + res.vProtein + clampedWater).toFixed(1)} µL`;
+      } else {
+        el.resTb.textContent = '—';
+        el.resProtein.textContent = '—';
+        el.resWater.textContent = '—';
+        el.resTbSub.textContent = '';
+        el.resProteinSub.textContent = '';
+        el.resWaterSub.textContent = '';
+        el.barTb.style.width = '0%';
+        el.barProtein.style.width = '0%';
+        el.barWater.style.width = '0%';
+        el.sumCheckText.textContent = '';
+      }
+
+      updateSeriesTable(params, pVal);
+      updateSaltCalc();
+    }
+
+    function updateSaltCalc() {
+      const concVal = parseFloat(el.saltTargetConc.value) || 0;
+      const unit = el.saltConcUnit.value;
+      const volMl = parseFloat(el.saltTargetVol.value) || 0;
+      const mw = parseFloat(el.saltMw.value) || 373.38;
+
+      let concMm = concVal;
+      if (unit === 'M') concMm = concVal * 1000;
+      else if (unit === 'uM') concMm = concVal / 1000;
+
+      const mmol = concMm * volMl * 1e-3;
+      const massMg = mmol * mw;
+      const massG = massMg / 1000;
+
+      el.resSaltMg.textContent = formatVal(massMg);
+      el.resSaltSub.textContent = `למאזניים אנליטיים: ${massMg.toFixed(2)} mg (${massG.toFixed(4)} g)`;
+      el.saltPrepNote.textContent =
+        `להכנת ${volMl} mL תמיסת TbCl₃·6H₂O בריכוז ${concVal} ${unit === 'uM' ? 'µM' : unit}: שקול ${massMg.toFixed(2)} mg מלח (${formatSigFigs(mmol, 3)} mmol) והמס במים ביולוגיים עד לנפח סופי של ${volMl} mL.`;
+    }
+
+    function updateSeriesTable(params, pVal) {
+      const rawList = el.seriesInput.value
+        .split(/[,;\s]+/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(Number)
+        .filter(n => isFinite(n) && n >= 0);
+
+      const reps = Math.max(1, parseInt(el.replicatesInput.value, 10) || 1);
+
+      let totalTb = 0;
+      let totalProt = 0;
+      let totalWater = 0;
+      let validWells = 0;
+
+      const rowsHtml = rawList.map(eq => {
+        const r = calcWell(params, eq, pVal);
+        if (r.valid) {
+          totalTb += r.vTb * reps;
+          totalProt += r.vProtein * reps;
+          totalWater += Math.max(0, r.vWater) * reps;
+          validWells += reps;
+        }
+        let statusHtml = `<span class="text-[var(--success)]">תקין</span>`;
+        if (!r.valid) {
+          statusHtml = `<span class="text-[var(--error)]">חריגת נפח</span>`;
+        } else if (r.lowPipetteTb && r.lowPipetteProtein) {
+          statusHtml = `<span class="text-[var(--warning)]">&lt; 1 µL Tb³⁺ וחלבון</span>`;
+        } else if (r.lowPipetteTb) {
+          statusHtml = `<span class="text-[var(--warning)]">&lt; 1 µL Tb³⁺</span>`;
+        } else if (r.lowPipetteProtein) {
+          statusHtml = `<span class="text-[var(--warning)]">&lt; 1 µL חלבון</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-[var(--background)] transition-colors">
+            <td class="py-2 px-3 font-medium">${eq} eq</td>
+            <td class="py-2 px-3 text-[var(--muted-foreground)]">${r.valid ? formatVal(r.cTbFinal) : '—'}</td>
+            <td class="py-2 px-3 font-semibold">${r.valid ? formatVal(r.vTb) : '—'}</td>
+            <td class="py-2 px-3 font-semibold">${r.valid ? formatVal(r.vProtein) : '—'}</td>
+            <td class="py-2 px-3 font-semibold">${r.valid ? formatVal(Math.max(0, r.vWater)) : '—'}</td>
+            <td class="py-2 px-3 text-xs">${statusHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      el.seriesTableBody.innerHTML = rowsHtml || `
+        <tr><td colspan="6" class="py-4 text-center text-xs text-[var(--muted-foreground)]">הזן ערכי אקוויוולנטים (למשל: 0, 0.5, 1, 2, 5, 10)</td></tr>
+      `;
+
+      el.seriesTableFoot.innerHTML = `
+        <tr>
+          <td class="py-2.5 px-3" colspan="2">סה״כ לכל הניסוי (${validWells} בארות · ${reps} חזרות לתנאי)</td>
+          <td class="py-2.5 px-3">${formatVal(totalTb)} µL</td>
+          <td class="py-2.5 px-3">${formatVal(totalProt)} µL</td>
+          <td class="py-2.5 px-3">${formatVal(totalWater)} µL</td>
+          <td class="py-2.5 px-3 text-[var(--muted-foreground)]">+10% מומלץ</td>
+        </tr>
+      `;
+    }
+
+    // Event Listeners
+    ['tbStock', 'tbCustomDilution', 'proteinMgMl', 'proteinKda', 'proteinCustomDilution', 'finalVol', 'proteinInput', 'eqInput', 'seriesInput', 'replicatesInput', 'saltTargetConc', 'saltTargetVol', 'saltMw']
+      .forEach(id => el[id].addEventListener('input', updateAll));
+
+    el.saltConcUnit.addEventListener('change', updateSaltCalc);
+
+    document.querySelectorAll('.svol-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        el.saltTargetVol.value = btn.dataset.svol;
+        updateSaltCalc();
+      });
+    });
+
+    el.btnSyncTbStock.addEventListener('click', () => {
+      const concVal = parseFloat(el.saltTargetConc.value) || 0;
+      const unit = el.saltConcUnit.value;
+      let concMm = concVal;
+      if (unit === 'M') concMm = concVal * 1000;
+      else if (unit === 'uM') concMm = concVal / 1000;
+      if (concMm > 0) {
+        el.tbStock.value = concMm;
+        updateAll();
+        const orig = el.btnSyncTbStock.textContent;
+        el.btnSyncTbStock.textContent = 'עודכן!';
+        setTimeout(() => { el.btnSyncTbStock.textContent = orig; }, 1500);
+      }
+    });
+
+    el.tbDilution.addEventListener('change', () => {
+      el.customDilutionWrap.classList.toggle('hidden', el.tbDilution.value !== 'custom');
+      updateAll();
+    });
+
+    el.proteinDilution.addEventListener('change', () => {
+      el.customProteinDilutionWrap.classList.toggle('hidden', el.proteinDilution.value !== 'custom');
+      updateAll();
+    });
+
+    el.btnSigFigs.addEventListener('click', () => {
+      formatMode = 'sigfigs';
+      el.btnSigFigs.className = 'px-2.5 py-1.5 rounded-md font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]';
+      el.btnDecimals.className = 'px-2.5 py-1.5 rounded-md font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      updateAll();
+    });
+
+    el.btnDecimals.addEventListener('click', () => {
+      formatMode = 'decimals';
+      el.btnDecimals.className = 'px-2.5 py-1.5 rounded-md font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]';
+      el.btnSigFigs.className = 'px-2.5 py-1.5 rounded-md font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      updateAll();
+    });
+
+    el.modeConc.addEventListener('click', () => {
+      if (proteinInputMode === 'conc') return;
+      const params = getParams();
+      const curVol = parseFloat(el.proteinInput.value) || 0;
+      const equivConc = params.finalVolUl > 0 ? (curVol * params.proteinWorkingUm) / params.finalVolUl : 5;
+      proteinInputMode = 'conc';
+      el.proteinInput.value = Number(equivConc.toPrecision(3));
+      el.modeConc.className = 'px-2.5 py-1 rounded-md font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]';
+      el.modeVol.className = 'px-2.5 py-1 rounded-md font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      renderProteinPresets();
+      updateAll();
+    });
+
+    el.modeVol.addEventListener('click', () => {
+      if (proteinInputMode === 'vol') return;
+      const params = getParams();
+      const curConc = parseFloat(el.proteinInput.value) || 0;
+      const equivVol = params.proteinWorkingUm > 0 ? (curConc * params.finalVolUl) / params.proteinWorkingUm : 50;
+      proteinInputMode = 'vol';
+      el.proteinInput.value = Number(equivVol.toPrecision(3));
+      el.modeVol.className = 'px-2.5 py-1 rounded-md font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]';
+      el.modeConc.className = 'px-2.5 py-1 rounded-md font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      renderProteinPresets();
+      updateAll();
+    });
+
+    document.querySelectorAll('.eq-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        el.eqInput.value = btn.dataset.eq;
+        updateAll();
+      });
+    });
+
+    el.btnApplySmartDilution.addEventListener('click', () => {
+      const presetVals = ['1', '10', '50', '100', '200'];
+      if (presetVals.includes(String(suggestedDilution))) {
+        el.tbDilution.value = String(suggestedDilution);
+        el.customDilutionWrap.classList.add('hidden');
+      } else {
+        el.tbDilution.value = 'custom';
+        el.tbCustomDilution.value = String(suggestedDilution);
+        el.customDilutionWrap.classList.remove('hidden');
+      }
+      updateAll();
+    });
+
+    el.btnApplySmartProteinDilution.addEventListener('click', () => {
+      const presetVals = ['1', '2', '5', '10', '20'];
+      if (presetVals.includes(String(suggestedProteinDilution))) {
+        el.proteinDilution.value = String(suggestedProteinDilution);
+        el.customProteinDilutionWrap.classList.add('hidden');
+      } else {
+        el.proteinDilution.value = 'custom';
+        el.proteinCustomDilution.value = String(suggestedProteinDilution);
+        el.customProteinDilutionWrap.classList.remove('hidden');
+      }
+      updateAll();
+    });
+
+    el.btnResetDefaults.addEventListener('click', () => {
+      el.tbStock.value = '20';
+      el.tbDilution.value = '1';
+      el.customDilutionWrap.classList.add('hidden');
+      el.proteinMgMl.value = '1.205';
+      el.proteinKda.value = '70.21';
+      el.proteinDilution.value = '1';
+      el.customProteinDilutionWrap.classList.add('hidden');
+      el.finalVol.value = '200';
+      proteinInputMode = 'conc';
+      el.modeConc.className = 'px-2.5 py-1 rounded-md font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]';
+      el.modeVol.className = 'px-2.5 py-1 rounded-md font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      el.proteinInput.value = '5';
+      el.eqInput.value = '1';
+      renderProteinPresets();
+      updateAll();
+    });
+
+    el.btnCopyCsv.addEventListener('click', () => {
+      const params = getParams();
+      const pVal = parseFloat(el.proteinInput.value) || 0;
+      const rawList = el.seriesInput.value
+        .split(/[,;\s]+/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(Number)
+        .filter(n => isFinite(n) && n >= 0);
+
+      const header = ['Equivalents (eq)', 'Final Tb3+ (uM)', 'Terbium (uL)', 'Protein (uL)', 'Biological Water (uL)'];
+      const lines = [header.join(',')];
+      rawList.forEach(eq => {
+        const r = calcWell(params, eq, pVal);
+        if (r.valid) {
+          lines.push([
+            eq,
+            formatVal(r.cTbFinal),
+            formatVal(r.vTb),
+            formatVal(r.vProtein),
+            formatVal(Math.max(0, r.vWater)),
+          ].join(','));
+        }
+      });
+
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        const orig = el.btnCopyCsv.textContent;
+        el.btnCopyCsv.textContent = 'הועתק!';
+        setTimeout(() => { el.btnCopyCsv.textContent = orig; }, 1800);
+      });
+    });
+
+    // Init
+    renderProteinPresets();
+    updateAll();
+  </script>
+</body>
+</html>
